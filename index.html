@@ -1,0 +1,375 @@
+<!DOCTYPE html><html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Missão Anónima — Caça aos Objetos</title>
+  <style>
+    :root{
+      --bg:#0b0f0c;            /* fundo bem escuro */
+      --panel:#0f1411;          /* painéis */
+      --panel-2:#121914;        /* variação */
+      --ink:#e8f5e9;            /* texto claro esverdeado */
+      --muted:#9fb7a5;          /* texto secundário */
+      --accent:#34d399;         /* verde "anônimo" */
+      --accent-2:#22c55e;       /* verde extra */
+      --danger:#ef4444;         /* alerta */
+      --scan:#84cc16;           /* barra de digitalização */
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:radial-gradient(100% 120% at 50% 0%, #0c120e 0%, var(--bg) 60%);
+      color:var(--ink); font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif;
+      letter-spacing:.2px;
+    }
+    .container{max-width:980px; margin:0 auto; padding:20px}
+    .card{background:linear-gradient(180deg, rgba(18,25,20,.8), rgba(15,20,17,.8)); border:1px solid rgba(52,211,153,.15); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden}
+    .header{display:flex; align-items:center; gap:18px; padding:22px 22px 10px}
+    .anon{
+      width:84px; height:84px; border-radius:50%; background:#000; position:relative; flex:0 0 auto;
+      box-shadow: inset 0 0 40px rgba(255,255,255,.04), 0 0 0 2px rgba(52,211,153,.25);
+    }
+    .anon::before{ /* máscara minimalista */
+      content:""; position:absolute; inset:0; background:radial-gradient(circle at 50% 55%, #0a0a0a 0 34%, #000 35% 100%);
+      -webkit-mask:radial-gradient(60% 40% at 50% 42%, #0000 56%, #000 57%), radial-gradient(60% 40% at 50% 70%, #000 64%, #0000 65%);
+              mask:radial-gradient(60% 40% at 50% 42%, #0000 56%, #000 57%), radial-gradient(60% 40% at 50% 70%, #000 64%, #0000 65%);
+    }
+    .bubble{position:relative; background:var(--panel-2); border:1px solid rgba(52,211,153,.25); padding:14px 16px; border-radius:16px; max-width:720px}
+    .bubble::after{content:""; position:absolute; left:-10px; top:20px; border:10px solid transparent; border-right-color:rgba(52,211,153,.25)}
+    .bubble::before{content:""; position:absolute; left:-8px; top:21px; border:9px solid transparent; border-right-color:var(--panel-2)}
+    .title{font-size:22px; font-weight:700; margin:0 0 8px}
+    .subtitle{margin:0; color:var(--muted); font-size:14px}.grid{display:grid; grid-template-columns: 1.2fr .8fr; gap:16px; padding:0 22px 22px}
+@media (max-width:860px){ .grid{ grid-template-columns: 1fr; } }
+
+.panel{background:rgba(10,14,12,.55); border:1px solid rgba(52,211,153,.15); border-radius:var(--radius); padding:18px}
+.panel h2{margin:0 0 12px; font-size:16px; color:#d9ffe7; letter-spacing:.3px}
+
+.timer{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.time{font-variant-numeric: tabular-nums; font-size:34px; font-weight:800; letter-spacing:.5px}
+.progress-wrap{height:10px; background:#0d1310; border-radius:999px; overflow:hidden; border:1px solid rgba(52,211,153,.25)}
+.progress{height:100%; width:100%; background:linear-gradient(90deg, var(--scan), var(--accent)); transform-origin:left; transform:scaleX(1)}
+
+.code-input{display:flex; gap:10px; margin:14px 0}
+.code-input input{flex:1; background:#0c120f; color:var(--ink); border:1px solid rgba(52,211,153,.25); border-radius:14px; padding:14px 14px; font-size:16px; outline:none}
+.btn{cursor:pointer; user-select:none; background:linear-gradient(180deg,var(--accent),var(--accent-2)); color:#00150b; border:0; padding:12px 16px; border-radius:14px; font-weight:800; letter-spacing:.4px; transition:transform .06s ease, filter .2s ease}
+.btn:active{transform:translateY(1px)}
+
+.scan{height:40px; border-radius:12px; border:1px solid rgba(132,204,22,.35); background:repeating-linear-gradient( 90deg, rgba(132,204,22,.15) 0 10px, rgba(34,197,94,.12) 10px 20px ); position:relative; overflow:hidden; display:none}
+.scan::before{content:""; position:absolute; inset:0; background:linear-gradient( 90deg, transparent, rgba(255,255,255,.25), transparent ); width:50%; left:-50%; animation:shine 1.2s linear infinite}
+@keyframes shine{to{left:120%}}
+.scan-bar{position:absolute; left:0; top:0; bottom:0; width:0%; background:rgba(132,204,22,.55)}
+.scan-txt{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:700; color:#eaffef; text-shadow:0 1px 0 #073; letter-spacing:.6px}
+
+.hints{display:grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap:10px}
+.hint{background:#0b110e; border:1px dashed rgba(52,211,153,.35); border-radius:14px; padding:12px; min-height:76px; display:flex; gap:10px}
+.hint .badge{flex:0 0 auto; width:28px; height:28px; border-radius:8px; display:grid; place-items:center; background:rgba(52,211,153,.15); border:1px solid rgba(52,211,153,.35); font-weight:800; color:#c9ffe5}
+.hint .txt{color:var(--muted)}
+
+.chips{display:flex; gap:8px; flex-wrap:wrap}
+.chip{background:#0c1611; color:#b6e9cd; border:1px solid rgba(52,211,153,.2); border-radius:999px; padding:6px 10px; font-size:12px; font-weight:700; letter-spacing:.3px}
+.chip.ok{background:rgba(34,197,94,.14); color:#d9ffe7; border-color:rgba(34,197,94,.45)}
+
+.final{margin-top:12px; display:none}
+
+.modal-backdrop{position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; padding:20px}
+.modal{width:100%; max-width:720px; background:var(--panel); border:1px solid rgba(52,211,153,.25); border-radius:18px; padding:18px; box-shadow:var(--shadow)}
+.modal h3{margin:6px 0 12px; font-size:18px}
+.field{display:grid; gap:6px; margin:10px 0 14px}
+.field label{font-size:13px; color:#bfe9d0}
+.field input{padding:12px; background:#0c120f; color:var(--ink); border:1px solid rgba(52,211,153,.25); border-radius:12px}
+.row{display:flex; gap:10px; flex-wrap:wrap}
+
+.alert{margin-top:10px; color:#ffd8d8}
+
+.reveal{margin-top:14px; display:none}
+.reveal .loc{background:#0d1612; border:1px solid rgba(52,211,153,.3); border-radius:16px; padding:16px; font-size:18px; font-weight:800; text-align:center}
+
+.foot{padding:14px 22px 22px; color:#78a892; font-size:12px; text-align:center}
+.minitext{font-size:12px; color:#89b59a}
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="header">
+        <div class="anon" aria-hidden="true"></div>
+        <div class="bubble" id="intro">
+          <p class="title">Bem-vindos.</p>
+          <p class="subtitle">Agora vocês têm <b>30:00</b> para encontrar os objetos espalhados pela casa.<br />
+            Reúnam os <b>5 códigos</b> corretos para desbloquear o enigma final e descobrir onde está o vosso “irmão”.
+          </p>
+        </div>
+      </div><div class="grid">
+    <!-- Painel principal: Timer + Entrada de Códigos -->
+    <section class="panel">
+      <div class="timer" aria-live="polite">
+        <div>
+          <div class="minitext">Tempo restante</div>
+          <div class="time" id="time">30:00</div>
+        </div>
+        <div class="progress-wrap" style="flex:1">
+          <div class="progress" id="timebar"></div>
+        </div>
+      </div>
+
+      <div class="chips" id="chips">
+        <div class="chip" data-code="009988">009988</div>
+      </div>
+
+      <div class="code-input">
+        <input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Digite um código" />
+        <button class="btn" id="btn-code">Digitalizar</button>
+      </div>
+
+      <div class="scan" id="scan" aria-hidden="true">
+        <div class="scan-bar" id="scanbar"></div>
+        <div class="scan-txt" id="scantxt">A digitalizar…</div>
+      </div>
+
+      <div class="final" id="final">
+        <button class="btn" id="btn-final">Desbloquear Enigma Final</button>
+        <div class="minitext" style="margin-top:6px">Todos os 5 códigos confirmados. Boa!</div>
+      </div>
+    </section>
+
+    <!-- Painel de Dicas -->
+    <section class="panel">
+      <h2>Dicas desbloqueadas</h2>
+      <div class="hints" id="hints">
+        <!-- dicas aparecem aqui -->
+      </div>
+      <p class="minitext" style="margin-top:8px">Sugestão: se atentem ao tempo, afinal das contas, a vida dele depende disso.</p>
+    </section>
+  </div>
+
+  <div class="foot">Caso queiram saber quem eu sou, simples, sou aquele q roubou o celular do vosso irmão e fez tudo isso, veremos se usam o celular pra uma boa coisa.</div>
+</div>
+
+  </div>  <!-- Modal Enigma Final -->  <div class="modal-backdrop" id="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <h3 id="m-title">Enigma Final</h3>
+      <p class="minitext">Respondam corretamente para revelar o botão secreto.</p>
+      <div class="field">
+        <label for="q1">Anime favorito?</label>
+        <input id="q1" placeholder="resposta" />
+      </div>
+      <div class="field">
+        <label for="q2">Qual a cor favorita?</label>
+        <input id="q2" placeholder="resposta" />
+      </div>
+      <div class="field">
+        <label for="q3">Qual jogo favorito?</label>
+        <input id="q3" placeholder="resposta" />
+      </div>
+      <div class="field">
+        <label for="q4">Qual o maior medo dele?</label>
+        <input id="q4" placeholder="resposta" />
+      </div>
+      <div class="row">
+        <button class="btn" id="btn-check">Verificar</button>
+        <button class="btn" style="background:linear-gradient(180deg,#0ea5e9,#22d3ee); color:#00222a" id="btn-close" type="button">Fechar</button>
+      </div>
+      <div class="alert" id="alert" role="status"></div><div class="reveal" id="reveal">
+    <button class="btn" id="btn-reveal">Revelar Localização</button>
+    <div class="loc" id="loc" style="display:none;">📍 Localização: <b id="final-location">no sitio onde vcs geralmente n vão, dentro, ou fora dele</b></div>
+  </div>
+</div>
+
+  </div>  <script>
+    // ===== Configuração =====
+    const CODES = {
+      "009988": "Dica 1 (sua parte favorita da casa, no local mais improvável)",
+      "112233": "Dica 2 (n é muito usado, porém, ele usa quando quer relaxar a mente)",
+      "445566": "Dica 3 (onde os melhores segredos são contados, mas também onde ninguém alcança)",
+      "993366": "Dica 4 (vcs gostam do proibido não é ?, esse está num local proibido)",
+      "885522": "Dica 5 (no topo, onde o vento entra, se achares, és uma lenda)",
+    };
+    // Edite a mensagem final aqui 👇
+    const FINAL_LOCATION_TEXT = "no sitio onde vcs geralmente n vão, dentro, ou fora dele.";
+
+    // Respostas esperadas (case-insensitive)
+    const ANSWERS = {
+      q1: "dragon ball",
+      q2: "verde",
+      q3: "pokémon",
+      q4: "nada",
+    };
+
+    // ===== Estado =====
+    const totalSeconds = 30 * 60; // 30 minutos
+    let remaining = totalSeconds;
+    let timerId = null;
+    const unlocked = new Set();
+
+    // ===== Elementos =====
+    const timeEl = document.getElementById('time');
+    const timebar = document.getElementById('timebar');
+    const scan = document.getElementById('scan');
+    const scanbar = document.getElementById('scanbar');
+    const scantxt = document.getElementById('scantxt');
+    const codeInput = document.getElementById('code');
+    const btnCode = document.getElementById('btn-code');
+    const hints = document.getElementById('hints');
+    const chips = document.getElementById('chips');
+    const finalBox = document.getElementById('final');
+    const modal = document.getElementById('modal');
+    const btnFinal = document.getElementById('btn-final');
+    const btnClose = document.getElementById('btn-close');
+    const btnCheck = document.getElementById('btn-check');
+    const btnReveal = document.getElementById('btn-reveal');
+    const alertEl = document.getElementById('alert');
+    const finalLocation = document.getElementById('final-location');
+    const locWrap = document.getElementById('loc');
+
+    // ===== Util =====
+    function fmt(sec){
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = (sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function startTimer(){
+      if(timerId) return;
+      const start = Date.now();
+      const tick = () => {
+        const elapsed = Math.floor((Date.now() - start)/1000);
+        remaining = Math.max(totalSeconds - elapsed, 0);
+        timeEl.textContent = fmt(remaining);
+        const ratio = remaining / totalSeconds;
+        timebar.style.transform = `scaleX(${ratio})`;
+        if(remaining <= 60) timeEl.style.color = '#fca5a5';
+        if(remaining > 0) {
+          timerId = requestAnimationFrame(tick);
+        } else {
+          timeEl.textContent = '00:00';
+          document.body.style.filter = 'grayscale(20%)';
+        }
+      };
+      tick();
+    }
+
+    function addHint(code){
+      const txt = CODES[code];
+      const el = document.createElement('div');
+      el.className = 'hint';
+      el.innerHTML = `<div class="badge">${[...unlocked].length}</div><div class="txt">${txt}</div>`;
+      hints.appendChild(el);
+    }
+
+    function markChip(code){
+      chips.querySelectorAll('.chip').forEach(ch=>{
+        if(ch.dataset.code === code){
+          ch.classList.add('ok');
+        }
+      });
+    }
+
+    function checkAll(){
+      if(unlocked.size === Object.keys(CODES).length){
+        finalBox.style.display = 'block';
+      }
+    }
+
+    function simulateScan(onDone){
+      scan.style.display = 'block';
+      scanbar.style.width = '0%';
+      scantxt.textContent = 'A digitalizar…';
+      let p = 0;
+      const intv = setInterval(()=>{
+        p += Math.random()*22 + 8; // passos irregulares
+        if(p >= 100) p = 100;
+        scanbar.style.width = p + '%';
+        if(p >= 100){
+          clearInterval(intv);
+          setTimeout(()=>{
+            scan.style.display = 'none';
+            onDone();
+          }, 260);
+        }
+      }, 120);
+    }
+
+    // ===== Lógica de submissão de código =====
+    function submitCode(){
+      const code = codeInput.value.trim();
+      if(!code) return;
+      if(unlocked.has(code)){
+        alertTransient('Código já usado.');
+        codeInput.value='';
+        return;
+      }
+      simulateScan(()=>{
+        if(CODES[code]){
+          unlocked.add(code);
+          addHint(code);
+          markChip(code);
+          alertTransient('Código válido! Dica desbloqueada.');
+          checkAll();
+        } else {
+          alertTransient('Código inválido. Tente outro.');
+        }
+        codeInput.value='';
+        codeInput.focus();
+      });
+    }
+
+    function alertTransient(msg){
+      const tip = document.createElement('div');
+      tip.textContent = msg;
+      tip.style.marginTop = '10px';
+      tip.style.color = msg.includes('inválido') ? '#ffd0d0' : '#d8ffe9';
+      hints.parentElement.appendChild(tip);
+      setTimeout(()=>tip.remove(), 2500);
+    }
+
+    // ===== Modal =====
+    btnFinal?.addEventListener('click', ()=>{
+      modal.style.display = 'flex';
+      document.getElementById('q1').focus();
+    });
+    btnClose?.addEventListener('click', ()=>{ modal.style.display = 'none'; });
+
+    btnCheck?.addEventListener('click', ()=>{
+      const ok = (id, expect)=> document.getElementById(id).value.trim().toLowerCase() === expect;
+      const allOk = ok('q1', ANSWERS.q1) && ok('q2', ANSWERS.q2) && ok('q3', ANSWERS.q3) && ok('q4', ANSWERS.q4);
+      if(allOk){
+        alertEl.textContent = 'Tudo certo!';
+        alertEl.style.color = '#d9ffe7';
+        document.getElementById('reveal').style.display = 'block';
+      } else {
+        alertEl.textContent = 'Há respostas incorretas. Confiram e tentem novamente.';
+        alertEl.style.color = '#ffd0d0';
+      }
+    });
+
+    btnReveal?.addEventListener('click', ()=>{
+      finalLocation.textContent = FINAL_LOCATION_TEXT;
+      locWrap.style.display = 'block';
+      // pequeno efeito
+      locWrap.animate([
+        { transform:'scale(.96)', opacity:.2 },
+        { transform:'scale(1)', opacity:1 }
+      ], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
+
+    btnCode.addEventListener('click', submitCode);
+    codeInput.addEventListener('keydown', e=>{ if(e.key==='Enter') submitCode(); });
+
+    // clique nas "chips" pré-listadas preenche o input
+    chips.addEventListener('click', e=>{
+      const chip = e.target.closest('.chip');
+      if(!chip) return;
+      codeInput.value = chip.dataset.code;
+      codeInput.focus();
+    });
+
+    // Iniciar contador quando a página ganhar foco pela 1ª vez
+    let started = false;
+    const begin = ()=>{ if(!started){ started = true; startTimer(); }};
+    window.addEventListener('pointerdown', begin, { once:true });
+    window.addEventListener('keydown', begin, { once:true });
+  </script></body>
+</html>
